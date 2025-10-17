@@ -35,7 +35,15 @@ if [[ "$1" == "-lock" || "$1" == "-l" ]]; then
         exit 1
     fi
     echo 
-
+    # --- CONFIRMATION FOR LOCK ---
+    # The confirmation prompt itself
+    read -r -p "⚠️ WARNING: The original file '$file' will be DELETED after successful encryption. Proceed? (yes/no): " confirmation
+    
+    if [[ ! "$confirmation" =~ ^[Yy][Ee][Ss]$ ]]; then
+        echo "Operation cancelled by user."
+        exit 0
+    fi
+    # -----------------------------
     echo "Encrypting File....."
     if openssl enc -aes-256-cbc -pbkdf2 -salt \
         -pass pass:"$password" \
@@ -59,7 +67,13 @@ elif [[ "$1" == '-unlock' || "$1" == "-u" ]]; then
         echo 
         read -s -p "Enter the password: " password
         echo
-
+    # --- CONFIRMATION FOR UNLOCK ---
+        read -r -p "⚠️ WARNING: The encrypted file '$file.enc' will be DELETED after successful decryption. Proceed? (yes/no): " confirmation
+        if [[ ! "$confirmation" =~ ^[Yy][Ee][Ss]$ ]]; then
+            echo "Operation cancelled by user."
+            exit 0
+        fi
+        # -------------------------------
         echo "Decrypting file...."
         if openssl enc -d -aes-256-cbc -pbkdf2 \
             -pass pass:"$password" \
@@ -69,7 +83,7 @@ elif [[ "$1" == '-unlock' || "$1" == "-u" ]]; then
             echo "File decrypted successfully"
         else
             rm -f "$file"
-            echo "Wrong Password"
+            echo "Wrong Password or decryption failed. The original file remains untouched."
         fi
 
 elif [[ -z "$1" || "$1" == '-h' ]]; then 
